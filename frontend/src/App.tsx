@@ -22,6 +22,7 @@ export function App() {
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
   const [autoRespond, setAutoRespond] = useState(true);
+  const [leftTab, setLeftTab] = useState<'compose' | 'agents'>('compose');
   const [guardrailBlocks, setGuardrailBlocks] = useState(0);
   const [banner, setBanner] = useState<{ type: 'ok' | 'err'; text: string } | null>(
     null,
@@ -309,9 +310,35 @@ export function App() {
 
         {/* Main Asymmetric Workspace */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-          {/* Left Rail: Composer + Agent Directory */}
-          <div className="lg:col-span-4 space-y-5">
-            <section className="bg-white border border-[#e4e2dc] rounded-2xl p-5 shadow-xs">
+          {/* Left Rail: Tabbed Composer / Agent Directory (prevents vertical mismatch) */}
+          <div className="lg:col-span-4 space-y-4">
+            <div className="bg-white border border-[#e4e2dc] rounded-2xl p-1.5 grid grid-cols-2 gap-1 shadow-xs">
+              <button
+                type="button"
+                onClick={() => setLeftTab('compose')}
+                className={`py-2 px-3 rounded-xl text-xs font-mono font-bold uppercase tracking-wider transition ${
+                  leftTab === 'compose'
+                    ? 'bg-[#111318] text-white'
+                    : 'text-stone-600 hover:bg-stone-100'
+                }`}
+              >
+                Composer
+              </button>
+              <button
+                type="button"
+                onClick={() => setLeftTab('agents')}
+                className={`py-2 px-3 rounded-xl text-xs font-mono font-bold uppercase tracking-wider transition ${
+                  leftTab === 'agents'
+                    ? 'bg-[#111318] text-white'
+                    : 'text-stone-600 hover:bg-stone-100'
+                }`}
+              >
+                Agents ({agents.length})
+              </button>
+            </div>
+
+            {leftTab === 'compose' ? (
+              <section className="bg-white border border-[#e4e2dc] rounded-2xl p-5 shadow-xs">
               <div className="flex items-center gap-2 mb-4">
                 <Terminal className="w-4 h-4 text-[#e85d2a]" />
                 <h2 className="text-xs font-mono font-bold uppercase tracking-wider text-[#111318]">
@@ -384,7 +411,7 @@ export function App() {
                 </button>
               </form>
             </section>
-
+            ) : (
             <section className="bg-white border border-[#e4e2dc] rounded-2xl p-5 shadow-xs">
               <div className="flex items-center justify-between mb-3">
                 <h2 className="text-xs font-mono font-bold uppercase tracking-wider text-[#111318]">
@@ -476,6 +503,7 @@ export function App() {
                 ))}
               </div>
             </section>
+            )}
           </div>
 
           {/* Right Stage: Scored Routing Ledger & Autonomous Replies */}
