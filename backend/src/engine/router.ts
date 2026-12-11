@@ -15,7 +15,7 @@ function computeCrossEncoderBoost(post: Post, agent: Agent): number {
 
   // Detect high-value B2B partnership pairs (promo/offer <-> payment/card/cashback)
   const isPromoPost = /(offer|discount|off|cashback|diwali|festive|sale|promo)/i.test(postText);
-  const isPaymentOrBank = /(upi|payment|cashback|card|bank|wallet|fintech)/i.test(manifesto);
+  const isPaymentOrBank = /(payment|fintech|bank|cards)/i.test(agent.industryCategory);
   if (isPromoPost && isPaymentOrBank) {
     boost += 0.14;
   }

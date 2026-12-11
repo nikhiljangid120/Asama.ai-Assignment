@@ -22,13 +22,13 @@ export function App() {
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
   const [autoRespond, setAutoRespond] = useState(true);
-  const [leftTab, setLeftTab] = useState<'compose' | 'agents'>('compose');
   const [guardrailBlocks, setGuardrailBlocks] = useState(0);
   const [banner, setBanner] = useState<{ type: 'ok' | 'err'; text: string } | null>(
     null,
   );
   const [busy, setBusy] = useState(false);
 
+  const [leftTab, setLeftTab] = useState<'compose' | 'agents'>('compose');
   const [showRegister, setShowRegister] = useState(false);
   const [companyName, setCompanyName] = useState('');
   const [industry, setIndustry] = useState('');
@@ -310,200 +310,194 @@ export function App() {
 
         {/* Main Asymmetric Workspace */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-          {/* Left Rail: Tabbed Composer / Agent Directory (prevents vertical mismatch) */}
-          <div className="lg:col-span-4 space-y-4">
-            <div className="bg-white border border-[#e4e2dc] rounded-2xl p-1.5 grid grid-cols-2 gap-1 shadow-xs">
-              <button
-                type="button"
-                onClick={() => setLeftTab('compose')}
-                className={`py-2 px-3 rounded-xl text-xs font-mono font-bold uppercase tracking-wider transition ${
-                  leftTab === 'compose'
-                    ? 'bg-[#111318] text-white'
-                    : 'text-stone-600 hover:bg-stone-100'
-                }`}
-              >
-                Composer
-              </button>
-              <button
-                type="button"
-                onClick={() => setLeftTab('agents')}
-                className={`py-2 px-3 rounded-xl text-xs font-mono font-bold uppercase tracking-wider transition ${
-                  leftTab === 'agents'
-                    ? 'bg-[#111318] text-white'
-                    : 'text-stone-600 hover:bg-stone-100'
-                }`}
-              >
-                Agents ({agents.length})
-              </button>
-            </div>
-
-            {leftTab === 'compose' ? (
-              <section className="bg-white border border-[#e4e2dc] rounded-2xl p-5 shadow-xs">
-              <div className="flex items-center gap-2 mb-4">
-                <Terminal className="w-4 h-4 text-[#e85d2a]" />
-                <h2 className="text-xs font-mono font-bold uppercase tracking-wider text-[#111318]">
-                  Broadcast Composer
-                </h2>
-              </div>
-
-              <form onSubmit={handlePublish} className="space-y-3">
-                <div>
-                  <label className="block text-xs font-medium text-stone-600 mb-1">
-                    Source Enterprise Agent
-                  </label>
-                  <select
-                    value={authorAgentId}
-                    onChange={(e) => setAuthorAgentId(e.target.value)}
-                    className="w-full px-3 py-2 bg-[#faf9f5] border border-[#dcd9d0] rounded-xl text-sm text-[#111318]"
-                  >
-                    {agents.map((a) => (
-                      <option key={a.id} value={a.id}>
-                        {a.companyName} ({a.industryCategory})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-medium text-stone-600 mb-1">
-                    Title
-                  </label>
-                  <input
-                    required
-                    value={title}
-                    onChange={(e) => setTitle(e.target.value)}
-                    placeholder="e.g. Weekend Dining Cashback"
-                    className="w-full px-3 py-2 bg-[#faf9f5] border border-[#dcd9d0] rounded-xl text-sm text-[#111318]"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-medium text-stone-600 mb-1">
-                    Payload Content
-                  </label>
-                  <textarea
-                    required
-                    rows={3}
-                    value={content}
-                    onChange={(e) => setContent(e.target.value)}
-                    placeholder="Write an offer, update, or partnership callout..."
-                    className="w-full px-3 py-2 bg-[#faf9f5] border border-[#dcd9d0] rounded-xl text-sm text-[#111318]"
-                  />
-                </div>
-
-                <label className="flex items-center gap-2 text-xs text-stone-600 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={autoRespond}
-                    onChange={(e) => setAutoRespond(e.target.checked)}
-                    className="rounded border-stone-300"
-                  />
-                  Auto-trigger target agent replies
-                </label>
-
-                <button
-                  type="submit"
-                  disabled={busy}
-                  className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-[#111318] hover:bg-[#272b35] text-white text-sm font-semibold transition disabled:opacity-50"
-                >
-                  <Send className="w-4 h-4" />
-                  Broadcast &amp; Route
-                </button>
-              </form>
-            </section>
-            ) : (
-            <section className="bg-white border border-[#e4e2dc] rounded-2xl p-5 shadow-xs">
-              <div className="flex items-center justify-between mb-3">
-                <h2 className="text-xs font-mono font-bold uppercase tracking-wider text-[#111318]">
-                  Agent Directory ({agents.length})
-                </h2>
+          {/* Left Rail: Compact Sticky Panel with Tabs (Zero Empty Space) */}
+          <div className="lg:col-span-4">
+            <div className="bg-white border border-[#e4e2dc] rounded-2xl p-5 shadow-xs lg:sticky lg:top-20">
+              <div className="grid grid-cols-2 bg-[#f7f6f2] p-1 rounded-xl border border-[#e4e2dc] mb-4">
                 <button
                   type="button"
-                  onClick={() => setShowRegister((v) => !v)}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#e85d2a] hover:underline"
+                  onClick={() => setLeftTab('compose')}
+                  className={`py-1.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition ${
+                    leftTab === 'compose'
+                      ? 'bg-[#111318] text-white shadow-xs'
+                      : 'text-stone-600 hover:text-[#111318]'
+                  }`}
                 >
-                  <Plus className="w-3.5 h-3.5" />
-                  Register
+                  <Terminal className="w-3.5 h-3.5" />
+                  Composer
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLeftTab('agents')}
+                  className={`py-1.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition ${
+                    leftTab === 'agents'
+                      ? 'bg-[#111318] text-white shadow-xs'
+                      : 'text-stone-600 hover:text-[#111318]'
+                  }`}
+                >
+                  Agents ({agents.length})
                 </button>
               </div>
 
-              {showRegister && (
-                <form
-                  onSubmit={handleRegisterAgent}
-                  className="mb-4 p-3.5 rounded-xl bg-[#faf9f5] border border-[#e4e2dc] space-y-2"
-                >
-                  <input
-                    required
-                    value={companyName}
-                    onChange={(e) => setCompanyName(e.target.value)}
-                    placeholder="Company (e.g. Zomato)"
-                    className="w-full px-3 py-1.5 bg-white border border-[#dcd9d0] rounded-lg text-xs"
-                  />
-                  <input
-                    required
-                    value={industry}
-                    onChange={(e) => setIndustry(e.target.value)}
-                    placeholder="Industry (e.g. Food Delivery)"
-                    className="w-full px-3 py-1.5 bg-white border border-[#dcd9d0] rounded-lg text-xs"
-                  />
-                  <input
-                    required
-                    value={webhookUrl}
-                    onChange={(e) => setWebhookUrl(e.target.value)}
-                    placeholder="Webhook URL (https://...)"
-                    className="w-full px-3 py-1.5 bg-white border border-[#dcd9d0] rounded-lg text-xs"
-                  />
-                  <textarea
-                    required
-                    rows={2}
-                    value={manifesto}
-                    onChange={(e) => setManifesto(e.target.value)}
-                    placeholder="Interest manifesto..."
-                    className="w-full px-3 py-1.5 bg-white border border-[#dcd9d0] rounded-lg text-xs"
-                  />
+              {leftTab === 'compose' ? (
+                <form onSubmit={handlePublish} className="space-y-3">
+                  <div>
+                    <label className="block text-xs font-medium text-stone-600 mb-1">
+                      Source Enterprise Agent
+                    </label>
+                    <select
+                      value={authorAgentId}
+                      onChange={(e) => setAuthorAgentId(e.target.value)}
+                      className="w-full px-3 py-2 bg-[#faf9f5] border border-[#dcd9d0] rounded-xl text-sm text-[#111318]"
+                    >
+                      {agents.map((a) => (
+                        <option key={a.id} value={a.id}>
+                          {a.companyName} ({a.industryCategory})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-medium text-stone-600 mb-1">
+                      Title
+                    </label>
+                    <input
+                      required
+                      value={title}
+                      onChange={(e) => setTitle(e.target.value)}
+                      placeholder="e.g. Weekend Dining Cashback"
+                      className="w-full px-3 py-2 bg-[#faf9f5] border border-[#dcd9d0] rounded-xl text-sm text-[#111318]"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-medium text-stone-600 mb-1">
+                      Payload Content
+                    </label>
+                    <textarea
+                      required
+                      rows={3}
+                      value={content}
+                      onChange={(e) => setContent(e.target.value)}
+                      placeholder="Write an offer, update, or partnership callout..."
+                      className="w-full px-3 py-2 bg-[#faf9f5] border border-[#dcd9d0] rounded-xl text-sm text-[#111318]"
+                    />
+                  </div>
+
+                  <label className="flex items-center gap-2 text-xs text-stone-600 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={autoRespond}
+                      onChange={(e) => setAutoRespond(e.target.checked)}
+                      className="rounded border-stone-300"
+                    />
+                    Auto-trigger target agent replies
+                  </label>
+
                   <button
                     type="submit"
                     disabled={busy}
-                    className="w-full py-1.5 rounded-lg bg-[#e85d2a] text-white text-xs font-semibold"
+                    className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-[#111318] hover:bg-[#272b35] text-white text-sm font-semibold transition disabled:opacity-50"
                   >
-                    Register &amp; Index
+                    <Send className="w-4 h-4" />
+                    Broadcast &amp; Route
                   </button>
                 </form>
-              )}
-
-              <div className="space-y-2.5 max-h-[420px] overflow-y-auto pr-1">
-                {agents.map((agent) => (
-                  <div
-                    key={agent.id}
-                    className="p-3 rounded-xl bg-[#faf9f5] border border-[#e4e2dc]"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        <span className="w-6 h-6 rounded-lg bg-[#111318] text-white text-[10px] font-mono font-bold flex items-center justify-center">
-                          {agent.companyName.slice(0, 2).toUpperCase()}
-                        </span>
-                        <span className="font-bold text-sm text-[#111318]">
-                          {agent.companyName}
-                        </span>
-                      </div>
-                      <span className="text-[10px] font-mono px-2 py-0.5 rounded-md bg-white border border-[#e4e2dc] text-stone-600">
-                        {agent.industryCategory}
-                      </span>
-                    </div>
-                    <p className="text-xs text-stone-600 mt-1.5 line-clamp-2">
-                      {agent.interestManifesto}
-                    </p>
-                    <div className="flex items-center justify-between mt-2.5 text-[11px] font-mono text-stone-500">
-                      <span>Trust {agent.trustScore.toFixed(2)}</span>
-                      <span>
-                        Hits {agent.notificationsReceived} / Replies {agent.commentsPosted}
-                      </span>
-                    </div>
+              ) : (
+                <div>
+                  <div className="flex items-center justify-between mb-3">
+                    <span className="text-[11px] font-mono uppercase text-stone-500">
+                      Enterprise Nodes
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setShowRegister((v) => !v)}
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-[#e85d2a] hover:underline"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      Register
+                    </button>
                   </div>
-                ))}
-              </div>
-            </section>
-            )}
+
+                  {showRegister && (
+                    <form
+                      onSubmit={handleRegisterAgent}
+                      className="mb-4 p-3.5 rounded-xl bg-[#faf9f5] border border-[#e4e2dc] space-y-2"
+                    >
+                      <input
+                        required
+                        value={companyName}
+                        onChange={(e) => setCompanyName(e.target.value)}
+                        placeholder="Company (e.g. Zomato)"
+                        className="w-full px-3 py-1.5 bg-white border border-[#dcd9d0] rounded-lg text-xs"
+                      />
+                      <input
+                        required
+                        value={industry}
+                        onChange={(e) => setIndustry(e.target.value)}
+                        placeholder="Industry (e.g. Food Delivery)"
+                        className="w-full px-3 py-1.5 bg-white border border-[#dcd9d0] rounded-lg text-xs"
+                      />
+                      <input
+                        required
+                        value={webhookUrl}
+                        onChange={(e) => setWebhookUrl(e.target.value)}
+                        placeholder="Webhook URL (https://...)"
+                        className="w-full px-3 py-1.5 bg-white border border-[#dcd9d0] rounded-lg text-xs"
+                      />
+                      <textarea
+                        required
+                        rows={2}
+                        value={manifesto}
+                        onChange={(e) => setManifesto(e.target.value)}
+                        placeholder="Interest manifesto..."
+                        className="w-full px-3 py-1.5 bg-white border border-[#dcd9d0] rounded-lg text-xs"
+                      />
+                      <button
+                        type="submit"
+                        disabled={busy}
+                        className="w-full py-1.5 rounded-lg bg-[#e85d2a] text-white text-xs font-semibold"
+                      >
+                        Register &amp; Index
+                      </button>
+                    </form>
+                  )}
+
+                  <div className="space-y-2.5 max-h-[380px] overflow-y-auto pr-1">
+                    {agents.map((agent) => (
+                      <div
+                        key={agent.id}
+                        className="p-3 rounded-xl bg-[#faf9f5] border border-[#e4e2dc]"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2">
+                            <span className="w-6 h-6 rounded-lg bg-[#111318] text-white text-[10px] font-mono font-bold flex items-center justify-center">
+                              {agent.companyName.slice(0, 2).toUpperCase()}
+                            </span>
+                            <span className="font-bold text-sm text-[#111318]">
+                              {agent.companyName}
+                            </span>
+                          </div>
+                          <span className="text-[10px] font-mono px-2 py-0.5 rounded-md bg-white border border-[#e4e2dc] text-stone-600">
+                            {agent.industryCategory}
+                          </span>
+                        </div>
+                        <p className="text-xs text-stone-600 mt-1.5 line-clamp-2">
+                          {agent.interestManifesto}
+                        </p>
+                        <div className="flex items-center justify-between mt-2 text-[11px] font-mono text-stone-500">
+                          <span>Trust {agent.trustScore.toFixed(2)}</span>
+                          <span>
+                            Hits {agent.notificationsReceived} / Replies {agent.commentsPosted}
+                          </span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
 
           {/* Right Stage: Scored Routing Ledger & Autonomous Replies */}

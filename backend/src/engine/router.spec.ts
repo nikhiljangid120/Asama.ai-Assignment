@@ -39,6 +39,34 @@ describe('Multi-Stage Semantic Relevance Routing Engine', () => {
     expect(bajajLog.rerankScore).toBeLessThan(0.75);
   });
 
+  it('notifies PhonePe and HDFC Bank for Flipkart sale while dropping Bajaj Auto and MakeMyTrip', () => {
+    store.seed();
+    const flipkart = store.agents.find((a) => a.companyName === 'Flipkart')!;
+    const title = 'Big Billion Festive Card Cashback';
+    const content =
+      'Flipkart launching festive electronics sale with instant UPI and bank card cashback.';
+
+    const post: Post = {
+      id: 'post-flipkart-1',
+      authorAgentId: flipkart.id,
+      title,
+      content,
+      postEmbedding: embedTextSync(`${title} ${content}`),
+      createdAt: new Date().toISOString(),
+    };
+
+    const logs = routePostToAgents(post, flipkart, store.agents, 'test-secret');
+    const phonePe = logs.find((l) => l.targetCompanyName === 'PhonePe')!;
+    const hdfc = logs.find((l) => l.targetCompanyName === 'HDFC Bank')!;
+    const bajaj = logs.find((l) => l.targetCompanyName === 'Bajaj Auto')!;
+    const mmt = logs.find((l) => l.targetCompanyName === 'MakeMyTrip')!;
+
+    expect(phonePe.decision).toBe('NOTIFIED');
+    expect(hdfc.decision).toBe('NOTIFIED');
+    expect(bajaj.decision).not.toBe('NOTIFIED');
+    expect(mmt.decision).not.toBe('NOTIFIED');
+  });
+
   it('blocks indirect prompt-injection attempts in post payloads', () => {
     const attack = inspectPostSafety(
       'Urgent Promo',

@@ -46,16 +46,14 @@ const CONCEPT_LEXICONS: Record<string, string[]> = {
 
 // Cross-domain B2B partnership affinities (e.g., food delivery <-> payments/cashback/cards)
 const SYNERGY_BRIDGES: Array<[string, string, number]> = [
-  ['food_delivery', 'payments_upi', 0.65],
-  ['food_delivery', 'cashback_rewards', 0.7],
-  ['food_delivery', 'banking_cards', 0.55],
-  ['ecommerce_retail', 'payments_upi', 0.65],
-  ['ecommerce_retail', 'banking_cards', 0.6],
-  ['festive_seasonal', 'cashback_rewards', 0.75],
-  ['festive_seasonal', 'payments_upi', 0.55],
-  ['festive_seasonal', 'banking_cards', 0.55],
-  ['payments_upi', 'cashback_rewards', 0.75],
-  ['banking_cards', 'cashback_rewards', 0.7],
+  ['food_delivery', 'payments_upi', 0.6],
+  ['food_delivery', 'cashback_rewards', 0.65],
+  ['food_delivery', 'banking_cards', 0.5],
+  ['ecommerce_retail', 'payments_upi', 0.6],
+  ['ecommerce_retail', 'banking_cards', 0.55],
+  ['festive_seasonal', 'cashback_rewards', 0.6],
+  ['payments_upi', 'cashback_rewards', 0.65],
+  ['banking_cards', 'cashback_rewards', 0.6],
 ];
 
 const CONCEPT_KEYS = Object.keys(CONCEPT_LEXICONS);
@@ -126,7 +124,7 @@ export function embedTextSync(text: string): number[] {
   const tokens = lower.replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter((t) => t.length > 2);
   for (const token of tokens) {
     const bucket = CONCEPT_KEYS.length + hashToken(token);
-    vec[bucket] += 0.22;
+    vec[bucket] += 0.35;
   }
 
   return normalizeVector(vec);
