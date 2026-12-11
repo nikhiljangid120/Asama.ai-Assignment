@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import { Router, type Request, type Response } from 'express';
 import { embedText } from '../engine/embeddings.js';
 import { inspectPostSafety } from '../engine/guardrail.js';

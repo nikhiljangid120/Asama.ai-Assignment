@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import type { Agent, Post, RoutingLog } from '../types.js';
 import { cosineSimilarity } from './embeddings.js';
 import { signWebhookPayload } from './guardrail.js';
