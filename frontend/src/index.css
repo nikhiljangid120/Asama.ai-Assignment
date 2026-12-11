@@ -1,1 +1,21 @@
 @import "tailwindcss";
+
+@layer base {
+  body {
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    background-color: #f7f6f2;
+    color: #111318;
+  }
+
+  code,
+  pre,
+  .font-mono {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  }
+}
+
+.bg-editorial-grid {
+  background-color: #f7f6f2;
+  background-image: radial-gradient(#d8d5cc 1px, transparent 1px);
+  background-size: 20px 20px;
+}

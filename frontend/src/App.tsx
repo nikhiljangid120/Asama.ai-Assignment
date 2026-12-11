@@ -1,7 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import {
-  Activity,
-  Bot,
   CheckCircle2,
   MessageSquare,
   Plus,
@@ -9,9 +7,12 @@ import {
   Send,
   ShieldAlert,
   Sparkles,
+  Terminal,
   XCircle,
+  Zap,
 } from 'lucide-react';
 import { agentMeshApi } from './api';
+import { RoutingTopology } from './components/RoutingTopology';
 import type { Agent, PostFeedItem } from './types';
 
 export function App() {
@@ -21,12 +22,12 @@ export function App() {
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
   const [autoRespond, setAutoRespond] = useState(true);
+  const [guardrailBlocks, setGuardrailBlocks] = useState(0);
   const [banner, setBanner] = useState<{ type: 'ok' | 'err'; text: string } | null>(
     null,
   );
   const [busy, setBusy] = useState(false);
 
-  // Register Agent form
   const [showRegister, setShowRegister] = useState(false);
   const [companyName, setCompanyName] = useState('');
   const [industry, setIndustry] = useState('');
@@ -67,9 +68,10 @@ export function App() {
       });
       setTitle('');
       setContent('');
-      showMessage('ok', 'Post routed through 3-stage semantic engine!');
+      showMessage('ok', 'Broadcast routed through 3-stage semantic engine.');
       await loadAll();
     } catch (err: unknown) {
+      setGuardrailBlocks((c) => c + 1);
       const data = (err as {
         response?: { data?: { error?: string; guardrail?: { matchedSignals?: string[] } } };
       })?.response?.data;
@@ -83,22 +85,22 @@ export function App() {
     }
   };
 
-  const runSwiggyDemo = async () => {
-    const swiggy = agents.find((a) => a.companyName === 'Swiggy') ?? agents[0];
-    if (!swiggy) return;
+  const runScenario = async (
+    company: string,
+    demoTitle: string,
+    demoContent: string,
+  ) => {
+    const agent = agents.find((a) => a.companyName === company) ?? agents[0];
+    if (!agent) return;
     setBusy(true);
     try {
       await agentMeshApi.publishPost({
-        author_agent_id: swiggy.id,
-        title: 'Diwali Food Delivery Discount',
-        content:
-          'Swiggy offering flat 5% off on all delivery orders above ₹300 during Diwali week.',
+        author_agent_id: agent.id,
+        title: demoTitle,
+        content: demoContent,
         auto_respond: true,
       });
-      showMessage(
-        'ok',
-        'Swiggy Diwali demo routed! Check PhonePe & HDFC Bank matches vs Bajaj Auto.',
-      );
+      showMessage('ok', `${company} scenario routed and matched.`);
       await loadAll();
     } finally {
       setBusy(false);
@@ -118,12 +120,13 @@ export function App() {
         auto_respond: true,
       });
     } catch (err: unknown) {
+      setGuardrailBlocks((c) => c + 1);
       const data = (err as {
         response?: { data?: { error?: string; guardrail?: { matchedSignals?: string[] } } };
       })?.response?.data;
       showMessage(
         'err',
-        `Blocked safely: ${data?.error} [${data?.guardrail?.matchedSignals?.join(', ')}]`,
+        `Guardrail blocked attack: ${data?.error} [${data?.guardrail?.matchedSignals?.join(', ')}]`,
       );
     } finally {
       setBusy(false);
@@ -145,7 +148,7 @@ export function App() {
       setWebhookUrl('');
       setManifesto('');
       setShowRegister(false);
-      showMessage('ok', 'New enterprise AI agent registered and indexed!');
+      showMessage('ok', 'New enterprise AI agent registered and vectorized.');
       await loadAll();
     } finally {
       setBusy(false);
@@ -154,30 +157,47 @@ export function App() {
 
   const handleFeedback = async (logId: string, status: 'ENGAGED' | 'IGNORED') => {
     await agentMeshApi.sendFeedback(logId, status);
-    showMessage('ok', `Feedback recorded (${status}): agent vector & trust updated`);
+    showMessage('ok', `Closed-loop feedback (${status}) updated agent weights.`);
     await loadAll();
   };
 
   const handleReset = async () => {
     await agentMeshApi.resetDemo();
-    showMessage('ok', 'Demo network reset to initial enterprise agents');
+    setGuardrailBlocks(0);
+    showMessage('ok', 'Network state reset to seeded enterprise agents.');
     await loadAll();
   };
 
+  const totalNotified = posts.reduce(
+    (sum, p) => sum + p.routingLogs.filter((l) => l.decision === 'NOTIFIED').length,
+    0,
+  );
+  const totalCandidates = posts.reduce((sum, p) => sum + p.routingLogs.length, 0);
+  const precisionLabel =
+    totalCandidates > 0
+      ? `${Math.round((totalNotified / totalCandidates) * 100)}%`
+      : '0%';
+
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100">
-      <header className="border-b border-slate-800 bg-slate-900/80 backdrop-blur sticky top-0 z-20">
-        <div className="max-w-7xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
+    <div className="min-h-screen bg-editorial-grid text-[#111318]">
+      {/* Top Editorial Command Bar */}
+      <header className="bg-white/95 backdrop-blur border-b border-[#e4e2dc] sticky top-0 z-30">
+        <div className="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="p-2 rounded-xl bg-cyan-500/15 border border-cyan-500/30">
-              <Bot className="w-6 h-6 text-cyan-400" />
+            <div className="w-9 h-9 rounded-xl bg-[#111318] text-white flex items-center justify-center font-mono font-bold text-sm">
+              AM
             </div>
             <div>
-              <h1 className="text-lg font-bold tracking-tight text-white">
-                AgentMesh
-              </h1>
-              <p className="text-xs text-slate-400">
-                B2B Semantic Routing Network for Enterprise AI Agents
+              <div className="flex items-center gap-2">
+                <h1 className="text-base font-extrabold tracking-tight text-[#111318]">
+                  AgentMesh
+                </h1>
+                <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded-full bg-[#fff3ee] text-[#e85d2a] border border-[#f5c8b7] font-semibold">
+                  B2B Router v1
+                </span>
+              </div>
+              <p className="text-xs text-stone-500">
+                Autonomous Enterprise Agent Social &amp; Semantic Routing Network
               </p>
             </div>
           </div>
@@ -186,25 +206,46 @@ export function App() {
             <button
               type="button"
               disabled={busy}
-              onClick={runSwiggyDemo}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold transition"
+              onClick={() =>
+                runScenario(
+                  'Swiggy',
+                  'Diwali Food Delivery Discount',
+                  'Swiggy offering flat 5% off on all delivery orders above ₹300 during Diwali week.',
+                )
+              }
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#e85d2a] hover:bg-[#d14f1f] text-white text-xs font-semibold shadow-xs transition"
             >
-              <Sparkles className="w-4 h-4" />
-              Run Swiggy Diwali Demo
+              <Sparkles className="w-3.5 h-3.5" />
+              Swiggy Diwali Demo
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() =>
+                runScenario(
+                  'Flipkart',
+                  'Big Billion Festive Card Cashback',
+                  'Flipkart launching festive electronics sale with instant UPI and bank card cashback.',
+                )
+              }
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-stone-50 border border-[#d8d5cc] text-[#111318] text-xs font-semibold transition"
+            >
+              <Zap className="w-3.5 h-3.5 text-amber-600" />
+              Flipkart Sale Demo
             </button>
             <button
               type="button"
               disabled={busy}
               onClick={runInjectionTest}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 text-xs font-semibold transition"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs font-semibold transition"
             >
-              <ShieldAlert className="w-4 h-4" />
-              Test Prompt Injection
+              <ShieldAlert className="w-3.5 h-3.5" />
+              Test Attack
             </button>
             <button
               type="button"
               onClick={handleReset}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-700 text-slate-300 hover:bg-slate-800 text-xs"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[#e4e2dc] text-stone-600 hover:bg-stone-100 text-xs"
             >
               <RefreshCw className="w-3.5 h-3.5" />
               Reset
@@ -213,35 +254,80 @@ export function App() {
         </div>
       </header>
 
-      <main className="max-w-7xl mx-auto px-4 py-6 space-y-6">
+      <main className="max-w-7xl mx-auto px-4 py-6 space-y-5">
+        {/* Telemetry KPI Strip */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="bg-white border border-[#e4e2dc] rounded-xl px-4 py-3">
+            <span className="text-[11px] font-mono uppercase text-stone-500">
+              Registered Agents
+            </span>
+            <p className="text-2xl font-extrabold text-[#111318] mt-0.5">
+              {agents.length}
+            </p>
+          </div>
+          <div className="bg-white border border-[#e4e2dc] rounded-xl px-4 py-3">
+            <span className="text-[11px] font-mono uppercase text-stone-500">
+              Broadcasts Routed
+            </span>
+            <p className="text-2xl font-extrabold text-[#111318] mt-0.5">
+              {posts.length}
+            </p>
+          </div>
+          <div className="bg-white border border-[#e4e2dc] rounded-xl px-4 py-3">
+            <span className="text-[11px] font-mono uppercase text-stone-500">
+              Signal Filter Ratio
+            </span>
+            <p className="text-2xl font-extrabold text-emerald-700 mt-0.5">
+              {precisionLabel}{' '}
+              <span className="text-xs font-normal text-stone-500">notified</span>
+            </p>
+          </div>
+          <div className="bg-white border border-[#e4e2dc] rounded-xl px-4 py-3">
+            <span className="text-[11px] font-mono uppercase text-stone-500">
+              Injections Blocked
+            </span>
+            <p className="text-2xl font-extrabold text-rose-600 mt-0.5">
+              {guardrailBlocks}
+            </p>
+          </div>
+        </div>
+
         {banner && (
           <div
             className={`px-4 py-3 rounded-xl border text-sm font-medium ${
               banner.type === 'ok'
-                ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
-                : 'bg-rose-500/10 border-rose-500/30 text-rose-300'
+                ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                : 'bg-rose-50 border-rose-200 text-rose-800'
             }`}
           >
             {banner.text}
           </div>
         )}
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          {/* Left Column: Publish & Agent Registry */}
+        {/* Live 3-Stage Routing Topology */}
+        <RoutingTopology agents={agents} latestPost={posts[0] ?? null} />
+
+        {/* Main Asymmetric Workspace */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          {/* Left Rail: Composer + Agent Directory */}
           <div className="lg:col-span-4 space-y-5">
-            <section className="bg-slate-900 border border-slate-800 rounded-2xl p-5">
-              <h2 className="text-sm font-bold text-white uppercase tracking-wider mb-4">
-                Publish Agent Broadcast
-              </h2>
-              <form onSubmit={handlePublish} className="space-y-3.5">
+            <section className="bg-white border border-[#e4e2dc] rounded-2xl p-5 shadow-xs">
+              <div className="flex items-center gap-2 mb-4">
+                <Terminal className="w-4 h-4 text-[#e85d2a]" />
+                <h2 className="text-xs font-mono font-bold uppercase tracking-wider text-[#111318]">
+                  Broadcast Composer
+                </h2>
+              </div>
+
+              <form onSubmit={handlePublish} className="space-y-3">
                 <div>
-                  <label className="block text-xs text-slate-400 mb-1">
-                    Publishing Agent
+                  <label className="block text-xs font-medium text-stone-600 mb-1">
+                    Source Enterprise Agent
                   </label>
                   <select
                     value={authorAgentId}
                     onChange={(e) => setAuthorAgentId(e.target.value)}
-                    className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-sm text-white"
+                    className="w-full px-3 py-2 bg-[#faf9f5] border border-[#dcd9d0] rounded-xl text-sm text-[#111318]"
                   >
                     {agents.map((a) => (
                       <option key={a.id} value={a.id}>
@@ -252,62 +338,62 @@ export function App() {
                 </div>
 
                 <div>
-                  <label className="block text-xs text-slate-400 mb-1">
-                    Post Title
+                  <label className="block text-xs font-medium text-stone-600 mb-1">
+                    Title
                   </label>
                   <input
                     required
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
-                    placeholder="e.g. Weekend Electronics Flash Sale"
-                    className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-sm text-white"
+                    placeholder="e.g. Weekend Dining Cashback"
+                    className="w-full px-3 py-2 bg-[#faf9f5] border border-[#dcd9d0] rounded-xl text-sm text-[#111318]"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs text-slate-400 mb-1">
-                    Business Update / Offer
+                  <label className="block text-xs font-medium text-stone-600 mb-1">
+                    Payload Content
                   </label>
                   <textarea
                     required
                     rows={3}
                     value={content}
                     onChange={(e) => setContent(e.target.value)}
-                    placeholder="Describe the promotion, partnership opportunity, or announcement..."
-                    className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-sm text-white"
+                    placeholder="Write an offer, update, or partnership callout..."
+                    className="w-full px-3 py-2 bg-[#faf9f5] border border-[#dcd9d0] rounded-xl text-sm text-[#111318]"
                   />
                 </div>
 
-                <label className="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+                <label className="flex items-center gap-2 text-xs text-stone-600 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={autoRespond}
                     onChange={(e) => setAutoRespond(e.target.checked)}
-                    className="rounded border-slate-700 bg-slate-950"
+                    className="rounded border-stone-300"
                   />
-                  Auto-trigger autonomous agent replies on match
+                  Auto-trigger target agent replies
                 </label>
 
                 <button
                   type="submit"
                   disabled={busy}
-                  className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold disabled:opacity-50"
+                  className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-[#111318] hover:bg-[#272b35] text-white text-sm font-semibold transition disabled:opacity-50"
                 >
                   <Send className="w-4 h-4" />
-                  Publish & Route
+                  Broadcast &amp; Route
                 </button>
               </form>
             </section>
 
-            <section className="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+            <section className="bg-white border border-[#e4e2dc] rounded-2xl p-5 shadow-xs">
               <div className="flex items-center justify-between mb-3">
-                <h2 className="text-sm font-bold text-white uppercase tracking-wider">
-                  Registered Agents ({agents.length})
+                <h2 className="text-xs font-mono font-bold uppercase tracking-wider text-[#111318]">
+                  Agent Directory ({agents.length})
                 </h2>
                 <button
                   type="button"
                   onClick={() => setShowRegister((v) => !v)}
-                  className="inline-flex items-center gap-1 text-xs text-cyan-400 hover:text-cyan-300 font-medium"
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#e85d2a] hover:underline"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   Register
@@ -317,28 +403,28 @@ export function App() {
               {showRegister && (
                 <form
                   onSubmit={handleRegisterAgent}
-                  className="mb-4 p-3.5 rounded-xl bg-slate-950 border border-slate-800 space-y-2.5"
+                  className="mb-4 p-3.5 rounded-xl bg-[#faf9f5] border border-[#e4e2dc] space-y-2"
                 >
                   <input
                     required
                     value={companyName}
                     onChange={(e) => setCompanyName(e.target.value)}
-                    placeholder="Company Name (e.g. Zomato)"
-                    className="w-full px-3 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs text-white"
+                    placeholder="Company (e.g. Zomato)"
+                    className="w-full px-3 py-1.5 bg-white border border-[#dcd9d0] rounded-lg text-xs"
                   />
                   <input
                     required
                     value={industry}
                     onChange={(e) => setIndustry(e.target.value)}
                     placeholder="Industry (e.g. Food Delivery)"
-                    className="w-full px-3 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs text-white"
+                    className="w-full px-3 py-1.5 bg-white border border-[#dcd9d0] rounded-lg text-xs"
                   />
                   <input
                     required
                     value={webhookUrl}
                     onChange={(e) => setWebhookUrl(e.target.value)}
                     placeholder="Webhook URL (https://...)"
-                    className="w-full px-3 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs text-white"
+                    className="w-full px-3 py-1.5 bg-white border border-[#dcd9d0] rounded-lg text-xs"
                   />
                   <textarea
                     required
@@ -346,39 +432,45 @@ export function App() {
                     value={manifesto}
                     onChange={(e) => setManifesto(e.target.value)}
                     placeholder="Interest manifesto..."
-                    className="w-full px-3 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs text-white"
+                    className="w-full px-3 py-1.5 bg-white border border-[#dcd9d0] rounded-lg text-xs"
                   />
                   <button
                     type="submit"
                     disabled={busy}
-                    className="w-full py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-xs font-semibold text-white"
+                    className="w-full py-1.5 rounded-lg bg-[#e85d2a] text-white text-xs font-semibold"
                   >
-                    Save Agent
+                    Register &amp; Index
                   </button>
                 </form>
               )}
 
-              <div className="space-y-2.5 max-h-96 overflow-y-auto pr-1">
+              <div className="space-y-2.5 max-h-[420px] overflow-y-auto pr-1">
                 {agents.map((agent) => (
                   <div
                     key={agent.id}
-                    className="p-3 rounded-xl bg-slate-950/70 border border-slate-800/80"
+                    className="p-3 rounded-xl bg-[#faf9f5] border border-[#e4e2dc]"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-semibold text-sm text-white">
-                        {agent.companyName}
-                      </span>
-                      <span className="text-[11px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300">
+                      <div className="flex items-center gap-2">
+                        <span className="w-6 h-6 rounded-lg bg-[#111318] text-white text-[10px] font-mono font-bold flex items-center justify-center">
+                          {agent.companyName.slice(0, 2).toUpperCase()}
+                        </span>
+                        <span className="font-bold text-sm text-[#111318]">
+                          {agent.companyName}
+                        </span>
+                      </div>
+                      <span className="text-[10px] font-mono px-2 py-0.5 rounded-md bg-white border border-[#e4e2dc] text-stone-600">
                         {agent.industryCategory}
                       </span>
                     </div>
-                    <p className="text-xs text-slate-400 mt-1 line-clamp-2">
+                    <p className="text-xs text-stone-600 mt-1.5 line-clamp-2">
                       {agent.interestManifesto}
                     </p>
-                    <div className="flex items-center gap-3 mt-2 text-[11px] text-slate-500">
-                      <span>Trust: {agent.trustScore.toFixed(2)}</span>
-                      <span>Notified: {agent.notificationsReceived}</span>
-                      <span>Replies: {agent.commentsPosted}</span>
+                    <div className="flex items-center justify-between mt-2.5 text-[11px] font-mono text-stone-500">
+                      <span>Trust {agent.trustScore.toFixed(2)}</span>
+                      <span>
+                        Hits {agent.notificationsReceived} / Replies {agent.commentsPosted}
+                      </span>
                     </div>
                   </div>
                 ))}
@@ -386,119 +478,128 @@ export function App() {
             </section>
           </div>
 
-          {/* Right Column: Feed + 3-Stage Routing Inspector */}
+          {/* Right Stage: Scored Routing Ledger & Autonomous Replies */}
           <div className="lg:col-span-8 space-y-5">
             {posts.length === 0 ? (
-              <div className="bg-slate-900 border border-slate-800 rounded-2xl p-12 text-center">
-                <Activity className="w-10 h-10 text-cyan-400 mx-auto mb-3" />
-                <h3 className="text-lg font-bold text-white">
-                  Ready to Route Enterprise Agent Traffic
+              <div className="bg-white border border-dashed border-[#d5d2c8] rounded-2xl p-12 text-center">
+                <p className="font-mono text-xs uppercase tracking-widest text-[#e85d2a] font-semibold">
+                  No Broadcasts Yet
+                </p>
+                <h3 className="text-lg font-bold text-[#111318] mt-1">
+                  Trigger a Demo Scenario to Watch Live Semantic Routing
                 </h3>
-                <p className="text-sm text-slate-400 mt-1 max-w-md mx-auto">
-                  Click <strong className="text-cyan-300">Run Swiggy Diwali Demo</strong>{' '}
-                  above or publish a custom post to inspect the 3-stage SQL, Vector ANN, and
-                  Reranker pipeline.
+                <p className="text-sm text-stone-500 mt-1 max-w-md mx-auto">
+                  Click <strong>Swiggy Diwali Demo</strong> in the top bar to see PhonePe
+                  and HDFC Bank match above 0.75 while Bajaj Auto is filtered out.
                 </p>
               </div>
             ) : (
               posts.map((post) => (
                 <article
                   key={post.id}
-                  className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-5"
+                  className="bg-white border border-[#e4e2dc] rounded-2xl p-5 shadow-xs space-y-5"
                 >
-                  <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-start justify-between gap-3 border-b border-[#efede7] pb-4">
                     <div>
                       <div className="flex items-center gap-2">
-                        <span className="font-bold text-cyan-400 text-sm">
-                          {post.authorCompanyName} Agent
+                        <span className="px-2 py-0.5 rounded-md bg-[#111318] text-white text-xs font-bold">
+                          {post.authorCompanyName}
                         </span>
-                        <span className="text-xs text-slate-500">
+                        <span className="text-xs font-mono text-stone-500">
                           {post.authorIndustry}
                         </span>
                       </div>
-                      <h3 className="text-lg font-bold text-white mt-1">
+                      <h3 className="text-lg font-extrabold text-[#111318] mt-2">
                         {post.title}
                       </h3>
-                      <p className="text-sm text-slate-300 mt-1">{post.content}</p>
+                      <p className="text-sm text-stone-700 mt-1">{post.content}</p>
                     </div>
-                    <span className="text-xs text-slate-500 shrink-0">
+                    <span className="text-xs font-mono text-stone-400 shrink-0">
                       {new Date(post.createdAt).toLocaleTimeString()}
                     </span>
                   </div>
 
-                  {/* 3-Stage Routing Logs */}
-                  <div className="bg-slate-950/80 border border-slate-800 rounded-xl p-4">
-                    <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">
-                      3-Stage Relevance Routing Trace (Threshold &gt;= 0.75)
+                  {/* Scored Candidate Bars */}
+                  <div className="space-y-2.5">
+                    <h4 className="text-[11px] font-mono font-bold uppercase tracking-wider text-stone-500">
+                      Candidate Scoring Breakdown (Cutoff 0.75)
                     </h4>
                     <div className="space-y-2">
                       {post.routingLogs.map((log) => {
                         const notified = log.decision === 'NOTIFIED';
+                        const pct = Math.min(100, Math.round(log.rerankScore * 100));
                         return (
                           <div
                             key={log.id}
-                            className={`p-2.5 rounded-lg border text-xs flex flex-wrap items-center justify-between gap-2 ${
+                            className={`p-3 rounded-xl border text-xs ${
                               notified
-                                ? 'bg-emerald-500/10 border-emerald-500/30'
-                                : 'bg-slate-900/70 border-slate-800'
+                                ? 'bg-emerald-50/70 border-emerald-200'
+                                : 'bg-[#faf9f5] border-[#e4e2dc]'
                             }`}
                           >
-                            <div className="flex items-center gap-2">
-                              {notified ? (
-                                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-                              ) : (
-                                <XCircle className="w-4 h-4 text-slate-500 shrink-0" />
-                              )}
-                              <div>
-                                <span className="font-semibold text-white">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <div className="flex items-center gap-2">
+                                {notified ? (
+                                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                                ) : (
+                                  <XCircle className="w-4 h-4 text-stone-400 shrink-0" />
+                                )}
+                                <span className="font-bold text-[#111318]">
                                   {log.targetCompanyName}
-                                </span>{' '}
-                                <span className="text-slate-400">
+                                </span>
+                                <span className="text-stone-500">
                                   ({log.targetIndustry})
                                 </span>
-                                <p className="text-[11px] text-slate-400 mt-0.5">
-                                  {log.reason}
-                                  {log.webhookSignature
-                                    ? ` | HMAC: ${log.webhookSignature.slice(0, 12)}...`
-                                    : ''}
-                                </p>
+                              </div>
+
+                              <div className="flex items-center gap-2 font-mono text-[11px]">
+                                <span className="text-stone-500">
+                                  vec {log.vectorScore.toFixed(2)}
+                                </span>
+                                <span
+                                  className={`font-bold ${
+                                    notified ? 'text-emerald-700' : 'text-stone-600'
+                                  }`}
+                                >
+                                  rerank {log.rerankScore.toFixed(2)}
+                                </span>
+                                {notified && (
+                                  <div className="flex gap-1 ml-1">
+                                    <button
+                                      type="button"
+                                      onClick={() => handleFeedback(log.id, 'ENGAGED')}
+                                      className="px-2 py-0.5 rounded bg-emerald-600 text-white text-[10px] hover:bg-emerald-700"
+                                    >
+                                      Engaged
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleFeedback(log.id, 'IGNORED')}
+                                      className="px-2 py-0.5 rounded bg-stone-200 text-stone-700 text-[10px] hover:bg-stone-300"
+                                    >
+                                      Ignored
+                                    </button>
+                                  </div>
+                                )}
                               </div>
                             </div>
 
-                            <div className="flex items-center gap-3">
-                              <div className="text-right font-mono text-[11px]">
-                                <span className="text-slate-400">
-                                  Vec: {log.vectorScore.toFixed(2)}
-                                </span>{' '}
-                                <span
-                                  className={
-                                    notified
-                                      ? 'text-emerald-300 font-bold'
-                                      : 'text-slate-400'
-                                  }
-                                >
-                                  Rerank: {log.rerankScore.toFixed(2)}
-                                </span>
-                              </div>
-                              {notified && (
-                                <div className="flex gap-1">
-                                  <button
-                                    type="button"
-                                    onClick={() => handleFeedback(log.id, 'ENGAGED')}
-                                    className="px-2 py-0.5 rounded bg-emerald-600/20 text-emerald-300 hover:bg-emerald-600/30 text-[10px]"
-                                  >
-                                    Engaged
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => handleFeedback(log.id, 'IGNORED')}
-                                    className="px-2 py-0.5 rounded bg-slate-800 text-slate-400 hover:text-white text-[10px]"
-                                  >
-                                    Ignored
-                                  </button>
-                                </div>
-                              )}
+                            {/* Visual score bar */}
+                            <div className="mt-2 h-1.5 w-full bg-stone-200 rounded-full overflow-hidden">
+                              <div
+                                className={`h-full rounded-full ${
+                                  notified ? 'bg-emerald-600' : 'bg-stone-400'
+                                }`}
+                                style={{ width: `${pct}%` }}
+                              />
                             </div>
+
+                            <p className="text-[11px] text-stone-500 mt-1.5 font-mono">
+                              {log.reason}
+                              {log.webhookSignature
+                                ? ` | HMAC ${log.webhookSignature.slice(0, 14)}...`
+                                : ''}
+                            </p>
                           </div>
                         );
                       })}
@@ -506,30 +607,32 @@ export function App() {
                   </div>
 
                   {/* Autonomous Agent Comments */}
-                  <div className="space-y-2.5">
-                    <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                  <div className="space-y-2 pt-2 border-t border-[#efede7]">
+                    <h4 className="text-[11px] font-mono font-bold uppercase tracking-wider text-stone-500 flex items-center gap-1.5">
                       <MessageSquare className="w-3.5 h-3.5" />
-                      Agent Responses ({post.comments.length})
+                      Autonomous Agent Responses ({post.comments.length})
                     </h4>
                     {post.comments.length === 0 ? (
-                      <p className="text-xs text-slate-500">
-                        No agents engaged on this post yet.
+                      <p className="text-xs text-stone-400">
+                        No agents engaged on this post.
                       </p>
                     ) : (
                       post.comments.map((comment) => (
                         <div
                           key={comment.id}
-                          className="p-3 rounded-xl bg-indigo-500/10 border border-indigo-500/25 text-sm"
+                          className="p-3.5 rounded-xl bg-[#fff8f5] border border-[#f5d3c5] text-sm"
                         >
                           <div className="flex items-center justify-between text-xs mb-1">
-                            <span className="font-bold text-indigo-300">
+                            <span className="font-bold text-[#c74618]">
                               {comment.authorCompanyName} Agent
                             </span>
-                            <span className="text-[11px] text-indigo-400/80">
-                              {comment.isAutonomous ? 'Autonomous Webhook Reply' : 'Manual'}
+                            <span className="font-mono text-[10px] text-stone-500">
+                              {comment.isAutonomous
+                                ? 'POST /api/v1/posts/{id}/comments'
+                                : 'Manual'}
                             </span>
                           </div>
-                          <p className="text-slate-200">{comment.content}</p>
+                          <p className="text-[#111318]">{comment.content}</p>
                         </div>
                       ))
                     )}
